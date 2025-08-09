@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Raksha Bandhan — Dil Se 🌻</title>
+<meta name="description" content="Interactive Raksha Bandhan — messages, roast, countdown, candy-bucket mini-game, claim legendary gift." />
+<style>
+  :root{
+    --bg1:#2b0a07;
+    --bg2:#d89f20;
+    --sun:#f7b32b;
+    --cream:#fff7e6;
+    --muted:#e2cfae;
+    --glass: rgba(255,255,255,0.03);
+    --panel: rgba(255,255,255,0.02);
+    --accent: #e2b24b;
+    --radius:18px;
+    --shadow: 0 20px 60px rgba(0,0,0,0.55);
+    --maxw:1080px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Arial;color:var(--cream);
+    background: linear-gradient(135deg,var(--bg1),var(--bg2));-webkit-font-smoothing:antialiased;-webkit-font-smoothing:antialiased;}
+
+  /* page layout */
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+  .app{width:100%;max-width:var(--maxw);border-radius:22px;background:linear-gradient(180deg, rgba(0,0,0,0.18), rgba(255,255,255,0.01));box-shadow:var(--shadow);overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+  header{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,0.03);background:linear-gradient(90deg, rgba(0,0,0,0.02), rgba(255,255,255,0.01))}
+  .sun{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--sun),#ffd77a);font-size:28px;box-shadow:0 8px 24px rgba(0,0,0,0.35)}
+  header h1{margin:0;font-size:18px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+
+  main{display:grid;grid-template-columns:1fr 320px;gap:18px;padding:22px}
+  @media(max-width:900px){main{grid-template-columns:1fr;padding:18px}.aside{order:2}}
+
+  /* panels */
+  .stage{position:relative;border-radius:12px;min-height:520px;padding:12px;overflow:hidden}
+  .panel{position:absolute;inset:12px;border-radius:12px;padding:18px;transition:opacity .4s,transform .36s;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,var(--panel), rgba(0,0,0,0.02));backdrop-filter: blur(6px);box-shadow: inset 0 1px 0 rgba(255,255,255,0.02)}
+  .panel.hidden{opacity:0;pointer-events:none;transform:translateY(8px)}
+  .panel.active{opacity:1;pointer-events:auto;transform:none}
+
+  h2{margin:0;font-size:24px;color:var(--cream)}
+  p{margin:0;color:var(--muted);line-height:1.6;font-size:15px}
+
+  .controls{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 12px;border-radius:12px;color:var(--cream);font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg, rgba(247,179,43,0.12), rgba(255,255,255,0.02));border-color:rgba(247,179,43,0.18);color:var(--sun)}
+  .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04);color:var(--muted)}
+
+  .aside{display:flex;flex-direction:column;gap:12px}
+  .card{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));color:var(--muted)}
+  .big{font-weight:800;color:var(--sun)}
+  footer{padding:12px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* petal layer (small dark shapes like screenshot) */
+  .petal-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+  .petal{position:absolute;width:18px;height:18px;background:rgba(0,0,0,0.25);border-radius:4px;opacity:0.8;transform:rotate(30deg);animation:petalMove linear infinite}
+  @keyframes petalMove{
+    0%{transform:translateY(-12vh) rotate(0) translateX(0);opacity:0}
+    8%{opacity:0.9}
+    80%{opacity:0.9}
+    100%{transform:translateY(120vh) rotate(360deg) translateX(10vw);opacity:0}
+  }
+
+  /* click floaters */
+  .float{position:absolute;pointer-events:none;transform:translate(-50%,-50%);opacity:1;animation:floatUp 900ms ease forwards;font-size:18px}
+  @keyframes floatUp{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-140%) scale(.7);opacity:0}}
+
+  /* game styling */
+  .game-wrap{margin-top:6px;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.03));border:1px solid rgba(255,255,255,0.03)}
+  #arena{position:relative;height:420px;background:linear-gradient(180deg,#3b1b08 0%, #1d0a04 100%);border-radius:10px;overflow:hidden;touch-action:none}
+  #bucket{position:absolute;bottom:12px;left:0px;width:120px;height:68px;border-radius:14px 14px 8px 8px;background:linear-gradient(180deg,#ffd6b3,#ffb86b);box-shadow:0 12px 30px rgba(0,0,0,0.45);display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;z-index:60;user-select:none}
+  #bucket .rim{position:absolute;top:-10px;left:10px;right:10px;height:18px;border-radius:8px;background:rgba(255,255,255,0.06)}
+  #bucket .label{font-weight:900;color:#3b1206;letter-spacing:.6px}
+
+  .candy{position:absolute;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#111;font-weight:900;font-size:16px;z-index:50;box-shadow:0 8px 18px rgba(0,0,0,0.45),inset 0 -6px 12px rgba(255,255,255,0.06);transition:transform .25s,opacity .25s}
+  .candy--1{background: radial-gradient(circle at 30% 30%, #fff1d9,#ffd29b 12%, #ff9e3f 60%)} /* orange */
+  .candy--2{background: radial-gradient(circle at 30% 30%, #fff6f9,#ffb3d6 12%, #ff5fa6 60%)} /* pink */
+  .candy--3{background: radial-gradient(circle at 30% 30%, #f0fff6,#a8ffcf 12%, #23d07a 60%)} /* green */
+  .candy--4{background: radial-gradient(circle at 30% 30%, #fffaf0,#fff65a 12%, #ffcf2f 60%)} /* yellow */
+  .candy--5{background: radial-gradient(circle at 30% 30%, #f0f7ff,#a3d2ff 12%, #2b8cff 60%)} /* blue */
+
+  .spark{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:80;opacity:0.95}
+
+  .hud{display:flex;gap:18px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .hud .big{font-weight:900;color:var(--sun);font-size:16px}
+  .small-note{color:var(--muted);font-size:13px}
+
+  /* overlay */
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,6,8,0.6);z-index:120;opacity:0;pointer-events:none;transition:opacity .26s}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .popup{padding:18px 22px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.06));backdrop-filter:blur(6px);box-shadow:0 20px 60px rgba(0,0,0,0.6);text-align:center;border:1px solid rgba(255,255,255,0.04)}
+  .glow{display:inline-block;padding:10px 14px;border-radius:10px;font-weight:900;color:#080006;background:linear-gradient(90deg, rgba(255,203,98,0.95), rgba(255,146,66,0.95));box-shadow:0 12px 40px rgba(255,150,60,0.12)}
+
+  /* confetti */
+  .confetti{position:absolute;font-size:20px;pointer-events:none;z-index:140;animation:confPop 1100ms ease forwards}
+  @keyframes confPop{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(-160px) rotate(600deg);opacity:0}}
+
+  @media(max-width:760px){
+    main{grid-template-columns:1fr;gap:12px;padding:12px}
+    #arena{height:320px}
+    #bucket{width:100px;height:60px}
+    .candy{width:36px;height:36px}
+  }
+</style>
+</head>
+<body>
+  <div class="petal-layer" id="petal-layer" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <div class="app" role="application" aria-label="Raksha Bandhan interactive">
+      <header>
+        <div class="sun" aria-hidden="true">🌻</div>
+        <div>
+          <h1>Rakhi — Dil Se</h1>
+          <p>Bhai & Pagal Behan — ladte bhi, pyar bhi</p>
+        </div>
+      </header>
+
+      <main>
+        <section class="stage" aria-live="polite">
+          <!-- Panel 1 -->
+          <article id="p1" class="panel active" role="region" aria-labelledby="t1">
+            <h2 id="t1">Shuruaat</h2>
+            <p>Hum roz jhagde karte hain, chhoti chhoti baton pe chidte hain — par raat ko wohi yaadein humein hansaa deti hain, Next Level Masti, Ye rishta ajeeb hai, par pyara hai.</p>
+            <div class="controls"><button class="btn primary" data-next="p2">Next</button></div>
+          </article>
+
+          <!-- Panel 2 -->
+          <article id="p2" class="panel hidden" role="region" aria-labelledby="t2">
+            <h2 id="t2">Yaadein</h2>
+            <p>yaadein to kuch khas nahi hain ...kyu ke sabhi yaadein khas hai</p>
+            <div class="controls"><button class="btn" data-next="p1">Back</button><button class="btn primary" data-next="p3">Next</button></div>
+          </article>
+
+          <!-- Panel 3 -->
+          <article id="p3" class="panel hidden" role="region" aria-labelledby="t3">
+            <h2 id="t3">Sandesh</h2>
+            <p id="heart-msg">Chahe kitna bhi jhagda ho, tu meri raksha karegi aur main hamesha tera saath dunga. Mujhse Kabhi Paise nahi legi... Hamesh Paise Degi mujhe... Happy Raksha Bandhan, meri pagli behan.</p>
+            <div class="controls"><button class="btn" data-next="p2">Back</button><button class="btn primary" data-next="p4">Next</button></div>
+          </article>
+
+          <!-- Panel 4 (Roast) -->
+          <article id="p4" class="panel hidden" role="region" aria-labelledby="t4">
+            <h2 id="t4">Pagal Behen — Thodi Masti</h2>
+            <p>Pagli, tu sabse pehle so jaati hai — World's Best Sleeper award pakka!<br>
+               Snack queen — fridge ka rasta tera second home 🍫<br>
+               Alarm ignore karne mein number one. Par fir bhi, tu meri partner-in-crime — ladte bhi, pyar bhi.</p>
+            <div class="controls"><button class="btn" data-next="p3">Back</button><button class="btn primary" id="toGame">Start Game</button></div>
+          </article>
+
+          <!-- Game Panel -->
+          <article id="gamePanel" class="panel hidden" role="region" aria-labelledby="tg">
+            <h2 id="tg">Candy Bucket — Catch 10 Candies</h2>
+            <p class="small">Collect all 10 candies to unlock the Legendary Gift. A 3-second countdown will begin — get ready!</p>
+
+            <div class="game-wrap">
+              <div id="arena" tabindex="0" aria-label="Candy arena"></div>
+            </div>
+
+            <div class="hud">
+              <div class="big" id="score">Candies: 0 / 10</div>
+              <div class="small-note">Move: drag / click / ← → keys</div>
+              <div id="countdownDisplay" class="small-note" style="margin-left:auto"></div>
+            </div>
+
+            <div class="controls"><button class="btn" id="endBtn">End</button><button class="btn primary" id="playAgain" style="display:none">Play Again</button></div>
+          </article>
+
+        </section>
+
+        <aside class="aside" aria-hidden>
+          <div class="card"><div class="big">Dil se</div><div style="margin-top:8px;color:var(--muted)">"Tu mere chudail, par mera dil bhi."</div></div>
+          <div class="card"><div style="font-weight:800">Saved</div><div id="saved-list" style="margin-top:8px;color:var(--muted);font-size:14px">No saved messages.</div></div>
+          <div class="card" style="text-align:center;color:var(--muted)">© Thala · 2025</div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <!-- overlay popup -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="popup" role="dialog" aria-modal="true">
+      <h3>🎉 Legendary! 🎉</h3>
+      <div class="glow" style="margin-top:8px">Legendary Player — You caught all 10 candies!</div>
+      <div style="margin-top:14px"><button class="btn primary claim" id="claimBtn">Claim Your Legendary Gift</button></div>
+    </div>
+  </div>
+
+<script>
+/* ========== Configuration ========== */
+const VIDEO_URL = 'https://youtube.com/shorts/9w9MmrRR8pY?si=CkRWgwFzKJ3evExl';
+const MAX_CANDIES = 10;
+
+/* ========== Panel Navigation ========== */
+const panelOrder = ['p1','p2','p3','p4','gamePanel'];
+function showPanel(id){
+  panelOrder.forEach(pid=>{
+    const el = document.getElementById(pid);
+    if(!el) return;
+    if(pid === id){ el.classList.add('active'); el.classList.remove('hidden'); }
+    else { el.classList.remove('active'); el.classList.add('hidden'); }
+  });
+  if(id === 'gamePanel') document.getElementById('arena').focus();
+}
+document.querySelectorAll('[data-next]').forEach(btn=>{
+  btn.addEventListener('click', e=>{
+    const to = e.currentTarget.getAttribute('data-next');
+    if(to) showPanel(to);
+  });
+});
+document.getElementById('toGame').addEventListener('click', ()=>{
+  showPanel('gamePanel');
+  setTimeout(()=> countdownAndStart(), 260);
+});
+
+/* ========== Petals (small dark shapes) ========== */
+(function makePetals(){
+  const layer = document.getElementById('petal-layer');
+  for(let i=0;i<14;i++){
+    const d = document.createElement('div');
+    d.className = 'petal';
+    d.style.left = (Math.random()*100) + 'vw';
+    d.style.top = (-Math.random()*40 - 6) + 'vh';
+    d.style.width = (10 + Math.random()*22) + 'px';
+    d.style.height = (10 + Math.random()*22) + 'px';
+    d.style.animationDuration = (10 + Math.random()*12) + 's';
+    d.style.animationDelay = (Math.random()*6) + 's';
+    layer.appendChild(d);
+  }
+})();
+
+/* ========== Click floaters (roast pop-up emojis) ========== */
+const clickEmojis = ['💜','✨','🌟','🍬','😜','🌻','😂','🔥'];
+document.addEventListener('pointerdown', (e)=>{
+  // don't spawn if overlay visible
+  if(document.getElementById('overlay').classList.contains('show')) return;
+  const f = document.createElement('div');
+  f.className = 'float';
+  f.textContent = clickEmojis[Math.floor(Math.random()*clickEmojis.length)];
+  document.body.appendChild(f);
+  f.style.left = e.clientX + 'px';
+  f.style.top = e.clientY + 'px';
+  setTimeout(()=> f.remove(), 950);
+});
+
+/* ========== Game Implementation (DOM elements) ========== */
+const arena = document.getElementById('arena');
+let bucket = null;
+let candies = [];
+let spawned = 0;
+let caught = 0;
+let spawnTimer = null;
+let animFrame = null;
+let running = false;
+const candyClasses = ['candy--1','candy--2','candy--3','candy--4','candy--5'];
+
+/* Sounds (using web built-in hosted sounds) */
+const catchSnd = new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
+catchSnd.volume = 0.85;
+const winSnd = new Audio('https://actions.google.com/sounds/v1/alarms/win_music.ogg');
+winSnd.volume = 0.9;
+
+/* Create bucket */
+function createBucket(){
+  if(bucket) return;
+  bucket = document.createElement('div');
+  bucket.id = 'bucket';
+  bucket.innerHTML = '<div class="rim"></div><div class="label">BASKET</div>';
+  arena.appendChild(bucket);
+  placeBucket((arena.clientWidth - bucket.offsetWidth)/2);
+}
+
+/* Place bucket (edge-to-edge allowed) */
+function placeBucket(x){
+  if(!bucket) return;
+  const min = 0;
+  const max = Math.max(0, arena.clientWidth - bucket.offsetWidth);
+  const nx = Math.max(min, Math.min(max, x));
+  bucket.style.left = nx + 'px';
+}
+
+/* Pointer controls */
+let dragging = false;
+function onPointerDown(e){ dragging = true; e.preventDefault(); }
+function onPointerMove(e){
+  if(!dragging) return;
+  const evt = (e.touches ? e.touches[0] : e);
+  const rect = arena.getBoundingClientRect();
+  const x = evt.clientX - rect.left - (bucket.offsetWidth/2);
+  placeBucket(x);
+}
+function onPointerUp(){ dragging = false; }
+arena.addEventListener('touchstart', onPointerDown, {passive:false});
+arena.addEventListener('touchmove', onPointerMove, {passive:false});
+arena.addEventListener('touchend', onPointerUp, {passive:true});
+arena.addEventListener('mousedown', (e)=>{ onPointerDown(e); onPointerMove(e); }, {passive:false});
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+
+/* Click to move */
+arena.addEventListener('click', (e)=>{
+  const rect = arena.getBoundingClientRect();
+  const x = e.clientX - rect.left - (bucket.offsetWidth/2);
+  placeBucket(x);
+});
+
+/* Arrow keys */
+window.addEventListener('keydown', (e)=>{
+  if(!bucket) return;
+  if(e.key === 'ArrowLeft') placeBucket(parseFloat(bucket.style.left || 0) - 40);
+  if(e.key === 'ArrowRight') placeBucket(parseFloat(bucket.style.left || 0) + 40);
+});
+
+/* Spawn candy */
+function spawnCandy(i){
+  if(spawned >= MAX_CANDIES) return;
+  const c = document.createElement('div');
+  c.className = 'candy ' + candyClasses[i % candyClasses.length];
+  const gw = arena.clientWidth;
+  const startX = Math.max(6, Math.random() * (gw - 46));
+  c.style.left = startX + 'px';
+  c.style.top = (-40 - Math.random()*60) + 'px';
+  c._speed = 0.6 + Math.random()*0.45; // slightly faster than earlier
+  c._caught = false;
+  arena.appendChild(c);
+  candies.push(c);
+  spawned++;
+}
+
+/* sparkle */
+function sparkle(x,y){
+  const s = document.createElement('div');
+  s.className = 'spark';
+  s.style.left = x + 'px';
+  s.style.top = y + 'px';
+  s.style.background = `radial-gradient(circle, rgba(255,255,255,0.9), rgba(255,255,255,0.2))`;
+  arena.appendChild(s);
+  setTimeout(()=> s.remove(), 420);
+}
+
+/* confetti */
+function confettiBurst(){
+  const emojis = ['🎉','✨','💜','🌟','🍬'];
+  for(let i=0;i<16;i++){
+    const e = document.createElement('div');
+    e.className = 'confetti';
+    e.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    const r = arena.getBoundingClientRect();
+    const x = r.left + r.width/2 + (Math.random()*220 - 110);
+    const y = r.top + r.height/2 + (Math.random()*80 - 40);
+    e.style.left = x + 'px';
+    e.style.top = y + 'px';
+    document.body.appendChild(e);
+    setTimeout(()=> e.remove(), 1200);
+  }
+}
+
+/* Animate */
+function animate(){
+  if(!running) return;
+  const gRect = arena.getBoundingClientRect();
+  candies.forEach((c)=>{
+    if(!c || c._caught) return;
+    let y = parseFloat(c.style.top);
+    y += c._speed;
+    c.style.top = y + 'px';
+    if(y > (gRect.height - 48)){
+      c._caught = true;
+      c.style.transition = 'transform .3s ease, opacity .5s ease';
+      c.style.transform = 'scale(.8)';
+      c.style.opacity = '0';
+      setTimeout(()=>{ if(c.parentNode) c.remove(); }, 500);
+    }
+  });
+
+  // catches
+  candies.forEach((c)=>{
+    if(!c || c._caught) return;
+    const candyRect = c.getBoundingClientRect();
+    const bucketRect = bucket.getBoundingClientRect();
+    const cx = candyRect.left + candyRect.width/2;
+    const cy = candyRect.top + candyRect.height/2;
+    if(cx >= bucketRect.left + 6 && cx <= bucketRect.right - 6 && cy >= bucketRect.top && cy <= bucketRect.bottom + 12){
+      c._caught = true;
+      caught++;
+      document.getElementById('score').textContent = `Candies: ${caught} / ${MAX_CANDIES}`;
+      c.style.transition = 'transform .25s ease, opacity .3s ease';
+      c.style.transform = 'scale(1.15)';
+      c.style.opacity = '0';
+      sparkle(cx - gRect.left, cy - gRect.top);
+      try{ catchSnd.currentTime = 0; catchSnd.play(); }catch(e){}
+      setTimeout(()=>{ if(c.parentNode) c.remove(); }, 380);
+    }
+  });
+
+  // finished spawning?
+  if(spawned === MAX_CANDIES){
+    const visible = candies.filter(c=> c && !c._caught && c.parentNode).length;
+    if(visible === 0){
+      setTimeout(()=> endGame(), 300);
+      return;
+    }
+  }
+
+  animFrame = requestAnimationFrame(animate);
+}
+
+/* Spawn scheduler (faster than earlier but still fair) */
+function startSpawning(){
+  let i=0;
+  spawnTimer = setInterval(()=>{
+    if(i >= MAX_CANDIES){ clearInterval(spawnTimer); spawnTimer = null; return; }
+    spawnCandy(i);
+    i++;
+  }, 700 + Math.random()*350); // ~0.7 - 1.05s between spawns
+}
+
+/* Game controls */
+function resetGame(){
+  spawnTimer && clearInterval(spawnTimer);
+  candies.forEach(c=> c.parentNode && c.remove());
+  candies = [];
+  spawned = 0; caught = 0;
+  document.getElementById('score').textContent = `Candies: ${caught} / ${MAX_CANDIES}`;
+  overlayHide();
+  if(bucket) placeBucket((arena.clientWidth - bucket.offsetWidth)/2);
+}
+function stopGame(){
+  running = false;
+  spawnTimer && clearInterval(spawnTimer);
+  spawnTimer = null;
+  animFrame && cancelAnimationFrame(animFrame);
+  animFrame = null;
+}
+function startGame(){
+  createBucket();
+  resetGame();
+  running = true;
+  startSpawning();
+  if(animFrame) cancelAnimationFrame(animFrame);
+  animFrame = requestAnimationFrame(animate);
+  document.getElementById('playAgain').style.display = 'none';
+  document.getElementById('endBtn').style.display = 'inline-block';
+}
+
+/* Countdown before starting */
+function countdownAndStart(){
+  const display = document.getElementById('countdownDisplay');
+  let n = 3;
+  display.textContent = `Starts in ${n}... Collect ${MAX_CANDIES} candies!`;
+  const iv = setInterval(()=>{
+    n--;
+    if(n>0) display.textContent = `Starts in ${n}... Collect ${MAX_CANDIES} candies!`;
+    else{
+      clearInterval(iv);
+      display.textContent = '';
+      // start game
+      startGame();
+    }
+  }, 1000);
+}
+
+/* End game */
+function endGame(){
+  stopGame();
+  if(caught >= MAX_CANDIES){
+    overlayShow();
+    try{ winSnd.currentTime = 0; winSnd.play().catch(()=>{}); }catch(e){}
+    confettiBurst();
+  } else {
+    document.getElementById('playAgain').style.display = 'inline-block';
+    document.getElementById('endBtn').style.display = 'none';
+    setTimeout(()=> alert(`You caught ${caught} of ${MAX_CANDIES}. Try again to become Legendary!`), 120);
+  }
+}
+
+/* Buttons */
+document.getElementById('endBtn').addEventListener('click', ()=>{
+  stopGame();
+  document.getElementById('playAgain').style.display = 'inline-block';
+  document.getElementById('endBtn').style.display = 'none';
+});
+document.getElementById('playAgain').addEventListener('click', ()=>{
+  resetGame();
+  startGame();
+  document.getElementById('playAgain').style.display = 'none';
+  document.getElementById('endBtn').style.display = 'inline-block';
+});
+
+function overlayShow(){ document.getElementById('overlay').classList.add('show'); document.getElementById('overlay').setAttribute('aria-hidden','false'); }
+function overlayHide(){ document.getElementById('overlay').classList.remove('show'); document.getElementById('overlay').setAttribute('aria-hidden','true'); }
+
+document.getElementById('claimBtn').addEventListener('click', ()=> {
+  window.open(VIDEO_URL, '_blank', 'noopener');
+});
+
+/* init */
+window.addEventListener('load', ()=>{
+  createBucket();
+  resetGame();
+});
+
+/* keep bucket in bounds on resize */
+window.addEventListener('resize', ()=>{ if(bucket) placeBucket(parseFloat(bucket.style.left || 0)); });
+
+</script>
+</body>
+</html>
